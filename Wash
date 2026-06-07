@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Organization Wash Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .tab-active { border-bottom: 3px solid #4f46e5; color: #4f46e5; }
+    </style>
+</head>
+<body class="bg-slate-100 min-h-screen font-sans">
+
+    <!-- AUTH SECTION -->
+    <div id="auth-container" class="flex items-center justify-center min-h-screen">
+        <div class="bg-white p-8 rounded-xl shadow-2xl w-full max-w-md">
+            <h1 class="text-3xl font-bold text-center mb-6 text-indigo-600">Wash Portal</h1>
+            
+            <div id="login-form">
+                <input type="email" id="email" placeholder="Email" class="w-full p-3 border rounded mb-4">
+                <input type="password" id="password" placeholder="Password" class="w-full p-3 border rounded mb-4">
+                <button onclick="login()" class="w-full bg-indigo-600 text-white p-3 rounded font-bold hover:bg-indigo-700 transition">Login</button>
+                <p class="text-center mt-4 text-sm">No account? <a href="#" onclick="toggleAuth()" class="text-indigo-600 underline">Register</a></p>
+            </div>
+
+            <div id="register-form" class="hidden">
+                <input type="text" id="reg-username" placeholder="Character Name" class="w-full p-3 border rounded mb-4">
+                <input type="email" id="reg-email" placeholder="Email" class="w-full p-3 border rounded mb-4">
+                <input type="password" id="reg-password" placeholder="Password" class="w-full p-3 border rounded mb-4">
+                <select id="reg-org" class="w-full p-3 border rounded mb-4 text-gray-500">
+                    <option value="">Select Organization</option>
+                    <option value="Lost MC">Lost MC</option>
+                    <option value="Cartel">Cartel</option>
+                    <option value="Mafia">Mafia</option>
+                    <option value="Mechanics">Mechanics</option>
+                    <option value="Police">Police</option>
+                </select>
+                <button onclick="register()" class="w-full bg-green-600 text-white p-3 rounded font-bold hover:bg-green-700 transition">Create Account</button>
+                <p class="text-center mt-4 text-sm">Have an account? <a href="#" onclick="toggleAuth()" class="text-indigo-600 underline">Login</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP SECTION -->
+    <div id="app-container" class="hidden">
+        <!-- Navbar -->
+        <nav class="bg-indigo-700 text-white p-4 shadow-lg flex justify-between items-center">
+            <h2 class="text-xl font-bold">Wash Tracker v1.0</h2>
+            <div class="flex items-center gap-4">
+                <span id="user-display" class="italic"></span>
+                <button onclick="logout()" class="bg-red-500 px-3 py-1 rounded text-sm hover:bg-red-600">Logout</button>
+            </div>
+        </nav>
+
+        <div class="max-w-6xl mx-auto p-4 md:p-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <!-- Left Column: Add Transaction & Stats -->
+                <div class="lg:col-span-1 space-y-6">
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4 border-b pb-2">New Wash Entry</h3>
+                        <label class="block text-sm text-gray-600">Dirty Amount ($)</label>
+                        <input type="number" id="wash-amount" oninput="calcWash()" placeholder="0" class="w-full p-2 border rounded mb-4 text-lg">
+                        
+                        <div class="bg-slate-50 p-4 rounded-lg mb-4">
+                            <div class="flex justify-between text-sm mb-1"><span>Org Fee (24%):</span><span id="calc-fee" class="font-bold text-red-600">$0</span></div>
+                            <div class="flex justify-between text-lg font-bold"><span>To Return (76%):</span><span id="calc-return" class="text-green-600">$0</span></div>
+                        </div>
+                        <button onclick="submitWash()" class="w-full bg-indigo-600 text-white py-3 rounded-lg font-bold hover:bg-indigo-700 transition">Submit Transaction</button>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm">
+                        <h3 class="text-lg font-bold mb-4 border-b pb-2">Your Stats</h3>
+                        <div class="text-center py-4">
+                            <p class="text-gray-500 text-sm">Total Washed</p>
+                            <p id="personal-total" class="text-3xl font-bold text-indigo-600">$0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Tabs & Data -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-xl shadow-sm overflow-hidden">
+                        <div class="flex bg-gray-50 border-b overflow-x-auto" id="org-tabs">
+                            <button onclick="setFilter('All')" class="px-6 py-3 font-semibold tab-active" data-org="All">Global</button>
+                            <button onclick="setFilter('Lost MC')" class="px-6 py-3 font-semibold text-gray-500" data-org="Lost MC">Lost MC</button>
+                            <button onclick="setFilter('Cartel')" class="px-6 py-3 font-semibold text-gray-500" data-org="Cartel">Cartel</button>
+                            <button onclick="setFilter('Mafia')" class="px-6 py-3 font-semibold text-gray-500" data-org="Mafia">Mafia</button>
+                            <button onclick="setFilter('Leaderboard')" class="px-6 py-3 font-semibold text-gray-500" data-org="Leaderboard">Leaderboard 🏆</button>
+                        </div>
+
+                        <div id="table-view" class="p-4">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left">
+                                    <thead>
+                                        <tr class="text-gray-400 text-sm uppercase">
+                                            <th class="pb-3 px-2">Date</th>
+                                            <th class="pb-3 px-2">User</th>
+                                            <th class="pb-3 px-2">Dirty</th>
+                                            <th class="pb-3 px-2">Fee (24%)</th>
+                                            <th class="pb-3 px-2">Cleaned</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="transaction-list"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="leaderboard-view" class="p-4 hidden">
+                            <h3 class="text-center font-bold text-xl mb-4">Top Washers</h3>
+                            <div id="leaderboard-list" class="space-y-2"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FIREBASE SDK -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, query, where, onSnapshot, doc, setDoc, getDoc, orderBy } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        // PASTE YOUR CONFIG HERE
+        const firebaseConfig = {
+        apiKey: "AIzaSyCv2JeyLbaVtsyUIsWpk7ZlWOEhoiNSEts",
+        authDomain: "wash-6edf7.firebaseapp.com",
+        projectId: "wash-6edf7",
+        storageBucket: "wash-6edf7.firebasestorage.app",
+        messagingSenderId: "339510366050",
+        appId: "1:339510366050:web:67c00f6561d84ee38ce63b",
+        measurementId: "G-Y8C2P6Z86M"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUserData = null;
+        let currentFilter = 'All';
+
+        // AUTH LOGIC
+        window.toggleAuth = () => {
+            document.getElementById('login-form').classList.toggle('hidden');
+            document.getElementById('register-form').classList.toggle('hidden');
+        };
+
+        window.register = async () => {
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+            const username = document.getElementById('reg-username').value;
+            const org = document.getElementById('reg-org').value;
+
+            if(!email || !password || !username || !org) return alert("Fill all fields");
+
+            try {
+                const res = await createUserWithEmailAndPassword(auth, email, password);
+                await setDoc(doc(db, "users", res.user.uid), {
+                    username, organization: org, uid: res.user.uid
+                });
+            } catch (e) { alert(e.message); }
+        };
+
+        window.login = async () => {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            try { await signInWithEmailAndPassword(auth, email, password); } catch (e) { alert(e.message); }
+        };
+
+        window.logout = () => signOut(auth);
+
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                const userDoc = await getDoc(doc(db, "users", user.uid));
+                currentUserData = userDoc.data();
+                document.getElementById('auth-container').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                document.getElementById('user-display').innerText = `${currentUserData.username} (${currentUserData.organization})`;
+                initListeners();
+            } else {
+                document.getElementById('auth-container').classList.remove('hidden');
+                document.getElementById('app-container').classList.add('hidden');
+            }
+        });
+
+        // APP LOGIC
+        window.calcWash = () => {
+            const amt = document.getElementById('wash-amount').value || 0;
+            const fee = amt * 0.24;
+            const ret = amt * 0.76;
+            document.getElementById('calc-fee').innerText = `$${Math.floor(fee).toLocaleString()}`;
+            document.getElementById('calc-return').innerText = `$${Math.floor(ret).toLocaleString()}`;
+        };
+
+        window.submitWash = async () => {
+            const amt = parseInt(document.getElementById('wash-amount').value);
+            if(!amt || amt <= 0) return alert("Enter valid amount");
+
+            await addDoc(collection(db, "transactions"), {
+                uid: auth.currentUser.uid,
+                username: currentUserData.username,
+                organization: currentUserData.organization,
+                dirty: amt,
+                fee: amt * 0.24,
+                returned: amt * 0.76,
+                timestamp: Date.now()
+            });
+            document.getElementById('wash-amount').value = '';
+            calcWash();
+        };
+
+        window.setFilter = (org) => {
+            currentFilter = org;
+            document.querySelectorAll('#org-tabs button').forEach(btn => {
+                btn.classList.remove('tab-active');
+                btn.classList.add('text-gray-500');
+                if(btn.getAttribute('data-org') === org) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-gray-500');
+                }
+            });
+            
+            if(org === 'Leaderboard') {
+                document.getElementById('table-view').classList.add('hidden');
+                document.getElementById('leaderboard-view').classList.remove('hidden');
+            } else {
+                document.getElementById('table-view').classList.remove('hidden');
+                document.getElementById('leaderboard-view').classList.add('hidden');
+            }
+            initListeners();
+        };
+
+        function initListeners() {
+            // Personal Total
+            const qPersonal = query(collection(db, "transactions"), where("uid", "==", auth.currentUser.uid));
+            onSnapshot(qPersonal, (snap) => {
+                let total = 0;
+                snap.forEach(d => total += d.data().dirty);
+                document.getElementById('personal-total').innerText = `$${total.toLocaleString()}`;
+            });
+
+            // Transactions Table
+            let qTable = query(collection(db, "transactions"), orderBy("timestamp", "desc"));
+            if(currentFilter !== 'All' && currentFilter !== 'Leaderboard') {
+                qTable = query(collection(db, "transactions"), where("organization", "==", currentFilter), orderBy("timestamp", "desc"));
+            }
+
+            onSnapshot(qTable, (snap) => {
+                const list = document.getElementById('transaction-list');
+                const leaderboard = {};
+                list.innerHTML = '';
+                
+                snap.forEach(doc => {
+                    const data = doc.data();
+                    const date = new Date(data.timestamp).toLocaleDateString();
+                    
+                    // Update table
+                    list.innerHTML += `
+                        <tr class="border-b hover:bg-gray-50 transition">
+                            <td class="py-3 px-2 text-xs text-gray-500">${date}</td>
+                            <td class="py-3 px-2 font-semibold text-gray-700">${data.username}</td>
+                            <td class="py-3 px-2 text-indigo-600 font-bold">$${data.dirty.toLocaleString()}</td>
+                            <td class="py-3 px-2 text-red-500">$${Math.floor(data.fee).toLocaleString()}</td>
+                            <td class="py-3 px-2 text-green-600 font-bold">$${Math.floor(data.returned).toLocaleString()}</td>
+                        </tr>
+                    `;
+                });
+            });
+
+            // Leaderboard Generation
+            onSnapshot(collection(db, "transactions"), (snap) => {
+                const totals = {};
+                snap.forEach(d => {
+                    const data = d.data();
+                    totals[data.username] = (totals[data.username] || 0) + data.dirty;
+                });
+                
+                const sorted = Object.entries(totals).sort((a,b) => b[1] - a[1]);
+                const lbList = document.getElementById('leaderboard-list');
+                lbList.innerHTML = '';
+                sorted.forEach(([name, amt], i) => {
+                    lbList.innerHTML += `
+                        <div class="flex justify-between items-center p-3 ${i < 3 ? 'bg-indigo-50 border-indigo-200' : 'bg-gray-50'} border rounded-lg">
+                            <span class="font-bold">${i+1}. ${name}</span>
+                            <span class="text-indigo-600 font-black">$${amt.toLocaleString()}</span>
+                        </div>
+                    `;
+                });
+            });
+        }
+    </script>
+</body>
+</html>
